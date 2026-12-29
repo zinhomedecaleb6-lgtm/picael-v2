@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PICAEL Smart Bell</title>
+<style>
+:root{--fond:#eef3f1;--carte:#fff;--texte:#14332d;--ardoise:#1d4a40;--cloche:#f2b829}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.5 Verdana,sans-serif}
+header{background:var(--ardoise);color:#fff;padding:24px 16px;text-align:center}
+h1{margin:0;font-size:1.3rem}
+#heure{font-size:3.2rem;font-weight:700;font-variant-numeric:tabular-nums}
+main{max-width:480px;margin:auto;padding:16px}
+button,input{font:inherit;padding:12px;border-radius:8px;border:1px solid #9bb3ad}
+button{cursor:pointer;background:var(--carte);color:var(--texte)}
+#sonner{width:100%;background:var(--cloche);border:0;font-weight:700;font-size:1.2rem;padding:18px}
+form{display:flex;gap:8px;flex-wrap:wrap}
+#nom{flex:1;min-width:140px}
+li{display:flex;justify-content:space-between;align-items:center;background:var(--carte);padding:8px 12px;margin-bottom:6px;border-radius:8px}
+ul{list-style:none;padding:0}
+#message{min-height:1.5em;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>PICAEL Smart Bell</h1>
+  <div id="heure">--:--:--</div>
+  <div>Mode simulation, sans boîtier ESP32</div>
+</header>
+<main>
+  <button id="sonner">Sonner maintenant</button>
+  <p id="message" role="status"></p>
+  <h2>Horaires de sonnerie</h2>
+  <form id="formulaire">
+    <input type="time" id="temps" required aria-label="Heure">
+    <input id="nom" placeholder="Ex. Récréation" required aria-label="Nom">
+    <button>Ajouter</button>
+  </form>
+  <ul id="liste"></ul>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let horaires = [];
+try { horaires = JSON.parse(localStorage.getItem('picael')) || []; } catch (e) {}
+let dernier = '';
+
+function sauver() {
+  try { localStorage.setItem('picael', JSON.stringify(horaires)); } catch (e) {}
+}
+function afficher() {
+  horaires.sort((a, b) => a.temps.localeCompare(b.temps));
+  $('liste').textContent = '';
+  horaires.forEach((h, i) => {
+    const li = document.createElement('li');
+    const texte = document.createElement('span');
+    texte.textContent = h.temps + '  ' + h.nom;
+    const bouton = document.createElement('button');
+    bouton.textContent = 'Supprimer';
+    bouton.onclick = () => { horaires.splice(i, 1); sauver(); afficher(); };
+    li.append(texte, bouton);
+    $('liste').append(li);
+  });
+}
+function sonner(raison) {
+  $('message').textContent = '🔔 Sonnerie (simulée) : ' + raison;
+}
+$('sonner').onclick = () => sonner('commande manuelle');
+$('formulaire').onsubmit = e => {
+  e.preventDefault();
+  horaires.push({ temps: $('temps').value, nom: $('nom').value });
+  sauver(); afficher(); e.target.reset();
+};
+setInterval(() => {
+  const d = new Date();
+  $('heure').textContent = d.toLocaleTimeString('fr-FR');
+  const hm = d.toTimeString().slice(0, 5);
+  if (hm !== dernier) {
+    dernier = hm;
+    horaires.filter(h => h.temps === hm).forEach(h => sonner(h.nom));
+  }
+}, 1000);
+afficher();
+</script>
+</body>
+</html> 
